@@ -3,7 +3,7 @@ import { Document } from './useDocuments';
 export function useDocumentPolling(
     documents: Document[] | null,
     refreshData: () => void,
-    intervalMs: number = 10000
+    intervalMs: number = 5000
 ){
     const hasProcessingDocs = documents?.some(doc => !doc.isVectorized) ?? false;
     

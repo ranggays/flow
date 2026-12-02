@@ -32,14 +32,23 @@ def process_document(doc_id: str, file_url: str, workspace_id: str):
         )
         chunks = text_splitter.split_text(full_text)
 
-        for chunk_text in chunks:
-            vector = embeddings.embed_query(chunk_text)
-            supabase.table("document_chunks").insert({
-                "id": str(uuid.uuid4()),
-                "documentId": doc_id,
-                "content": chunk_text,
-                "embedding": vector
-            }).execute()
+        batch_size = 100
+
+        for start in range(0, len(chunks), batch_size):
+            chunk_batch = chunks[start:start + batch_size]
+            vectors = embeddings.embed_documents(chunk_batch)
+
+            rows = [
+                {
+                    "id": str(uuid.uuid4()),
+                    "documentId": doc_id,
+                    "content": chunk_text,
+                    "embedding": vector,
+                }
+                for chunk_text, vector in zip(chunk_batch, vectors)
+            ]
+
+            supabase.table("document_chunks").insert(rows).execute()
 
         supabase.table("documents").update({
             "summary": summary,
